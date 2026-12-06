@@ -165,7 +165,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
 
-    implementation("io.github.kyant0:backdrop:2.0.1")
+    implementation("io.github.kyant0:backdrop:2.0.2")
     implementation("io.github.kyant0:shapes:1.2.1")
 
     implementation("androidx.media3:media3-exoplayer:$media3")
