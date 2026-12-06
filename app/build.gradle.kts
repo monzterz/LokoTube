@@ -148,7 +148,7 @@ kotlin {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     val media3 = "1.10.1"
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
