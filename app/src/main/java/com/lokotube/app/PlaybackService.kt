@@ -157,16 +157,32 @@ class PlaybackService : MediaSessionService() {
         // Volume normalization (0.2.2): register the real player's volume setter
         // and trigger per-track analysis on transitions. setVolume is the only
         // path that can LOWER loudness (LoudnessEnhancer only boosts).
-        PlayerVolumeHooks.setVolume = { factor -> runCatching { player.volume = factor } }
-        PlayerVolumeHooks.currentVideoId = { player.currentMediaItem?.mediaId }
+        // All three hooks marshal to the MAIN thread: ExoPlayer throws
+        // "Player is accessed on the wrong thread" when the VolNorm analyzer
+        // thread touches the player directly.
+        val mainHandler = Handler(Looper.getMainLooper())
+        PlayerVolumeHooks.setVolume = { factor -> mainHandler.post { runCatching { player.volume = factor } } }
+        PlayerVolumeHooks.currentVideoId = {
+            // Synchronous hop to the main thread (analyzers call this from a
+            // background thread; ExoPlayer rejects off-main access).
+            val latch = java.util.concurrent.CountDownLatch(1)
+            var result: String? = null
+            mainHandler.post {
+                runCatching { result = player.currentMediaItem?.mediaId }
+                latch.countDown()
+            }
+            runCatching { latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
+            result
+        }
         PlayerVolumeHooks.currentAudioUrl = {
-            val id = player.currentMediaItem?.mediaId
+            val id = PlayerVolumeHooks.currentVideoId?.invoke()
             if (id == null) null
             else runCatching { StreamSelection.pick(StreamCache.getOrLoad(id)).audio?.content }.getOrNull()
         }
         player.addListener(object : androidx.media3.common.Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 val id = mediaItem?.mediaId?.ifBlank { null }
+                Log.d("VolNorm", "transisi id=$id reason=$reason")
                 if (id == null) {
                     VolumeNormalize.onTrackEnded()
                     return

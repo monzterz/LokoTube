@@ -130,9 +130,11 @@ object VolumeNormalize {
             return
         }
         if (!analyzing.add(id)) return
+        Log.d(TAG, "analisis mulai $id")
         Thread({
             val audioUrl = runCatching { audioUrlProvider() }.getOrNull()
             if (audioUrl.isNullOrBlank()) {
+                Log.d(TAG, "audioUrl null utk $id (skip)")
                 analyzing.remove(id)
                 return@Thread
             }
