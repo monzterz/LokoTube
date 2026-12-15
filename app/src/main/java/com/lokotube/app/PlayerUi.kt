@@ -98,6 +98,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreVert
@@ -1688,6 +1689,67 @@ fun BitChordMusicPlayer(
                         contentDescription = I18n.t("repeat", "Repeat"),
                         tint = if (state.loopEnabled) c.primary else c.onSurfaceVariant.copy(alpha = 0.7f),
                         modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+
+            // Normalisasi volume chip (0.2.2, Varian A): pill di bawah transport.
+            // Ketuk = toggle on/off langsung. Saat aktif dan lagu dinormalisasi,
+            // teks chip menampilkan koreksi dB lagu ini.
+            val normGain = VolumeNormalize.currentGain
+            val normActive = VolumeNormalize.enabled
+            if (normActive || normGain != null) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (normGain != null) c.primary.copy(alpha = 0.12f)
+                            else c.onSurface.copy(alpha = 0.06f),
+                        )
+                        .border(
+                            1.dp,
+                            if (normGain != null) c.primary.copy(alpha = 0.35f)
+                            else c.onSurfaceVariant.copy(alpha = 0.25f),
+                            RoundedCornerShape(999.dp),
+                        )
+                        .pressable {
+                            VolumeNormalize.setNormalizationEnabled(!VolumeNormalize.enabled)
+                            // Re-apply langsung ke lagu ini (pakai cache bila ada)
+                            if (VolumeNormalize.enabled) {
+                                VolumeNormalize.onTrackStarted(item.id) {
+                                    runCatching {
+                                        val info = StreamCache.get(item.id) ?: StreamCache.getOrLoad(item.id)
+                                        StreamSelection.pick(info).audio?.content
+                                    }.getOrNull()
+                                }
+                            } else {
+                                VolumeNormalize.onTrackEnded()
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Rounded.GraphicEq,
+                        contentDescription = null,
+                        tint = if (normGain != null) c.primary else c.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (normGain != null) {
+                            // Koreksi nyata lagu ini, mis. "−4,1 dB · −14 LUFS"
+                            val v = normGain.dbAdjust
+                            val sign = if (v <= 0) "−" else "+"
+                            val abs = String.format(java.util.Locale.US, "%.1f", kotlin.math.abs(v))
+                            "$sign$abs dB · −14 LUFS"
+                        } else {
+                            I18n.t("normalize_off", "Normalisasi mati")
+                        },
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (normGain != null) c.primary else c.onSurfaceVariant,
                     )
                 }
             }

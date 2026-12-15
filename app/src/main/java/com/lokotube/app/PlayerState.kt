@@ -63,6 +63,16 @@ object PlayerNotificationHooks {
     @Volatile var onPrevious: (() -> Unit)? = null
 }
 
+/** Same-process bridge for VolumeNormalize: the analyzer needs to set the
+ *  playback volume on the service's real player (setVolume is the only path
+ *  that can LOWER loudness; LoudnessEnhancer only boosts). The service
+ *  registers a setter once the player exists. */
+object PlayerVolumeHooks {
+    @Volatile var setVolume: ((Float) -> Unit)? = null
+    @Volatile var currentVideoId: (() -> String?)? = null
+    @Volatile var currentAudioUrl: (() -> String?)? = null
+}
+
 /** Same-process bridge so PlayerState can read a snapshot of the home
  *  feed (FYP / subscriptions mix) for the displayed related list without
  *  a layering dependency on LibraryData. Snapshot only: when the feed

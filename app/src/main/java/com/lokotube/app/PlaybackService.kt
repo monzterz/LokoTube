@@ -154,6 +154,31 @@ class PlaybackService : MediaSessionService() {
                 AudioEffects.attach(audioSessionId)
             }
         })
+        // Volume normalization (0.2.2): register the real player's volume setter
+        // and trigger per-track analysis on transitions. setVolume is the only
+        // path that can LOWER loudness (LoudnessEnhancer only boosts).
+        PlayerVolumeHooks.setVolume = { factor -> runCatching { player.volume = factor } }
+        PlayerVolumeHooks.currentVideoId = { player.currentMediaItem?.mediaId }
+        PlayerVolumeHooks.currentAudioUrl = {
+            val id = player.currentMediaItem?.mediaId
+            if (id == null) null
+            else runCatching { StreamSelection.pick(StreamCache.getOrLoad(id)).audio?.content }.getOrNull()
+        }
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                val id = mediaItem?.mediaId?.ifBlank { null }
+                if (id == null) {
+                    VolumeNormalize.onTrackEnded()
+                    return
+                }
+                VolumeNormalize.onTrackStarted(id) {
+                    runCatching {
+                        val cached = StreamCache.get(id) ?: StreamCache.getOrLoad(id)
+                        StreamSelection.pick(cached).audio?.content
+                    }.getOrNull()
+                }
+            }
+        })
         session = MediaSession.Builder(this, notificationPlayer(player))
             .setSessionActivity(openApp)
             .setCallback(SessionCallback())

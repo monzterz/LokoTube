@@ -797,6 +797,36 @@ private fun EqualizerContent() {
     val boostLive = remember { mutableStateOf(AudioEffects.boostPercent.toFloat()) }
     val all = listOf(I18n.t("eq_off", "Nonaktif (suara asli)")) + names
     Column(Modifier.padding(vertical = 8.dp)) {
+        // Normalisasi volume (0.2.2): toggle + status cache, di atas Volume Boost
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        I18n.t("normalize_volume", "Normalisasi volume"),
+                        color = c.onSurface,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        if (VolumeNormalize.enabled)
+                            I18n.t("normalize_volume_on_sub", "Target −14 LUFS · {n} lagu di cache")
+                                .replace("{n}", VolumeNormalize.cacheSize().toString())
+                        else
+                            I18n.t("normalize_volume_off_sub", "Samakan kekerasan antar lagu"),
+                        color = c.onSurfaceVariant,
+                        fontSize = 12.sp,
+                    )
+                }
+                Switch(
+                    checked = VolumeNormalize.enabled,
+                    onCheckedChange = { on ->
+                        VolumeNormalize.setNormalizationEnabled(on)
+                        if (!on) VolumeNormalize.onTrackEnded()
+                    },
+                )
+            }
+        }
+        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 8.dp))
         Column(Modifier.padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(

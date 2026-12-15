@@ -51,6 +51,7 @@ class LokoTubeApplication : Application(), ImageLoaderFactory {
         PipSettings.init(this)
         MiniPlayerSettings.init(this)
         ShortsSettings.init(this)
+        VolumeNormalize.init()
         ResumeStore.init(this)
         Account.init(this)
         SponsorBlock.init(this)
